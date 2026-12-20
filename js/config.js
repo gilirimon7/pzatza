@@ -7,12 +7,12 @@
 // =====================================================================
 
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyC6lnw0U0u7sPyWZmStKcWzbTzMSe03Ogs",
+  authDomain: "pzatza-4a647.firebaseapp.com",
+  projectId: "pzatza-4a647",
+  storageBucket: "pzatza-4a647.firebasestorage.app",
+  messagingSenderId: "934789065888",
+  appId: "1:934789065888:web:040a1545209309db8b6dc5"
 };
 
 // שם "החדר" של האתגר בענן. אפשר להשאיר כמו שזה.

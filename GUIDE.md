@@ -14,7 +14,7 @@
    - בשאלה על Google Analytics בוחרים **לא** (מכבים את המתג). אין בו צורך.
    - לוחצים **Create project** ומחכים כמה שניות.
 3. **פותחים את מסד הנתונים:**
-   - בתפריט בצד: **Build** ← **Firestore Database** ← **Create database**.
+   - בתפריט בצד: **Databases & Storage** ← **Firestore** ← **Create database** (בגרסאות ישנות: **Build** ← **Firestore Database**).
    - מיקום: בוחרים `eur3 (europe-west)` או כל מיקום באירופה ← **Next**.
    - בוחרים **Start in production mode** ← **Create**.
 4. **מגדירים מי מורשה לכתוב:**
@@ -22,8 +22,7 @@
    - מדביקים את כל התוכן של הקובץ `firestore.rules` שבתיקייה הזו.
    - לוחצים **Publish**.
 5. **מקבלים את "פרטי החיבור":**
-   - לוחצים על גלגל השיניים ⚙️ שליד **Project Overview** ← **Project settings**.
-   - גוללים למטה עד **Your apps** ולוחצים על האייקון `</>` (Web).
+   - ב־**Project Overview** לוחצים למעלה על **`+ Add app`** ובוחרים את האייקון `</>` (Web).
    - כינוי: `pzatza`. **לא** מסמנים Firebase Hosting. לוחצים **Register app**.
    - מופיע קטע קוד עם `const firebaseConfig = { apiKey: "...", ... }`.
 6. **מעתיקים את הקטע הזה ושולחים אותו ל־Claude.** הוא כבר ידביק אותו בקובץ `js/config.js`.

@@ -263,6 +263,12 @@ function renderToday() {
     </section>`;
   }
 
+  // הצעה לתזכורת יומית
+  if (!done && !m.reminderTime && !localStorage.getItem('pz-rem-skip')) {
+    html += `<section class="card row between"><div><b>⏰ שלא תשכחי לסמן</b><div class="small muted">תזכורת יומית ביומן של הטלפון, בשעה שאת בוחרת</div></div>
+      <div class="row"><button class="btn sm" id="goReminder">הגדרה</button><button class="del" id="skipReminder" aria-label="לא צריך">✕</button></div></section>`;
+  }
+
   // ספירות לאחור
   html += countdownsHTML();
 
@@ -383,6 +389,8 @@ function bindToday() {
   on('weddingBtn', weddingPressed);
   on('showSummary', () => showFinalSummary());
   on('resumeMe', () => resumeMember(me()));
+  on('goReminder', () => { tab = 'more'; scrollToReminder = true; render(); });
+  on('skipReminder', () => { localStorage.setItem('pz-rem-skip', '1'); render(); });
 }
 
 function bindMarkButtons(root) {
@@ -690,6 +698,8 @@ function renderMore() {
       <button class="link" id="logout">החלפת משתתפת (יציאה)</button>
     </section>
 
+    ${reminderSectionHTML(m)}
+
     <section class="card"><h2>המשתתפות 👯‍♀️</h2>
       <p class="small muted">כדי להוסיף משתתפת – שלחו לה את הקישור. היא תבחר שם, צבע ואימוג׳י, והסטטיסטיקות שלה יתחילו מהיום שבו הצטרפה.</p>
       <button class="btn sm ghost" id="shareLink">📤 שיתוף הקישור</button>
@@ -734,6 +744,8 @@ function renderMore() {
   $('#myEmojis').onclick = e => { const b = e.target.closest('[data-e]'); if (b) store.update('members', meId, { emoji: b.dataset.e }); };
   $('#logout').onclick = () => { if (confirm('לצאת ולבחור משתתפת אחרת?')) { meId = null; localStorage.removeItem('pz-me'); render(); } };
   $('#shareLink').onclick = shareLink;
+  bindReminder(m);
+  if (scrollToReminder) { scrollToReminder = false; $('#reminderCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   $('#myJoined').onchange = e => {
     const v = e.target.value;
     if (v && v >= s.startDate && v <= D.maxKey(D.todayKey(), s.startDate)) { store.update('members', meId, { joined: v }); toast('תאריך ההצטרפות עודכן 📅'); }
@@ -772,6 +784,65 @@ function renderMore() {
   on('weddingBtn', weddingPressed);
   on('showSummary', () => showFinalSummary());
   on('undoPhase', undoPhase);
+}
+
+// ---------- תזכורת יומית דרך יומן הטלפון ----------
+let scrollToReminder = false;
+const APP_URL = 'https://gilirimon7.github.io/pzatza/';
+const platform = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'other';
+
+function reminderSectionHTML(m) {
+  const [hh, mm] = (m.reminderTime || '21:00').split(':');
+  const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  return `<section class="card" id="reminderCard"><h2>⏰ תזכורת יומית</h2>
+    <p class="small muted">בוחרים שעה, ומוסיפים ליומן של הטלפון תזכורת שחוזרת כל יום – עם קישור ישר לאפליקציה.</p>
+    <div class="row" style="justify-content:center; direction:ltr; margin:10px 0">
+      <select id="remH" aria-label="שעה" style="width:90px; text-align:center; font-size:1.3rem">${hours.map(h => `<option ${h === hh ? 'selected' : ''}>${h}</option>`).join('')}</select>
+      <b style="font-size:1.4rem">:</b>
+      <select id="remM" aria-label="דקות" style="width:90px; text-align:center; font-size:1.3rem">${['00', '15', '30', '45'].map(x => `<option ${x === mm ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    </div>
+    <div style="display:grid; gap:8px">
+      <a class="btn ${platform === 'android' ? 'ghost' : ''} block center" id="remIos" style="text-decoration:none; display:block">📅 הוספה ליומן – אייפון</a>
+      <a class="btn ${platform === 'android' ? '' : 'ghost'} block center" id="remAndroid" target="_blank" rel="noopener" style="text-decoration:none; display:block">📅 הוספה ליומן – אנדרואיד</a>
+    </div>
+    <details class="small muted" style="margin-top:10px"><summary>איך זה עובד?</summary>
+      <p><b>אייפון:</b> לוחצים על הכפתור ← "הוסף הכול" (Add All). התזכורת תקפוץ כל יום בשעה שבחרת.</p>
+      <p><b>אנדרואיד:</b> נפתח Google Calendar עם אירוע שחוזר כל יום ← לוחצים "שמירה". כדאי לוודא שההתראה מוגדרת ל"בזמן האירוע".</p>
+      <p>רוצה לשנות שעה? מוחקים את האירוע מהיומן ("כל האירועים העתידיים") ומוסיפים חדש. בסוף האתגר – מוחקים אותו.</p>
+    </details>
+    ${m.reminderTime ? `<p class="small center" style="margin-bottom:0">השעה שבחרת: <b>${esc(m.reminderTime)}</b></p>` : ''}
+  </section>`;
+}
+
+function googleCalLink(hhmm) {
+  const t = D.todayKey().replace(/-/g, '');
+  const start = `${t}T${hhmm}00`;
+  const endH = hhmm.slice(0, 2), endM = String(Number(hhmm.slice(2)) + 5).padStart(2, '0');
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: '💣💍 פצצה לחתונה – לסמן את היום!',
+    dates: `${start}/${t}T${endH}${endM}00`,
+    ctz: 'Asia/Jerusalem',
+    recur: 'RRULE:FREQ=DAILY',
+    details: `הצלחת היום? נכנסות לסמן 👉 ${APP_URL}`
+  });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+
+function bindReminder(m) {
+  const update = save => {
+    const hhmm = $('#remH').value + $('#remM').value;
+    $('#remIos').href = `reminders/${hhmm}.ics`;
+    $('#remAndroid').href = googleCalLink(hhmm);
+    // שומרים רק אחרי שהקישור נפתח, כדי שהרענון של המסך לא יפריע ללחיצה
+    if (save) { const v = `${$('#remH').value}:${$('#remM').value}`; setTimeout(() => store.update('members', m.id, { reminderTime: v }), 800); }
+  };
+  $('#remH').onchange = () => update(false);
+  $('#remM').onchange = () => update(false);
+  const saveOnClick = () => { update(true); toast('⏰ מעולה! אשרי ביומן והתזכורת מוכנה'); };
+  $('#remIos').addEventListener('click', saveOnClick);
+  $('#remAndroid').addEventListener('click', saveOnClick);
+  update(false);
 }
 
 async function shareLink() {

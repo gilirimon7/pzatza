@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//pzatza//reminder//HE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:pzatza-reminder-2000@pzatza
+DTSTAMP:20261220T000000Z
+DTSTART:20261220T200000
+DURATION:PT5M
+RRULE:FREQ=DAILY
+SUMMARY:💣💍 פצצה לחתונה – לסמן את היום!
+DESCRIPTION:הצלחת היום? נכנסות לסמן 👉 https://gilirim
+ on7.github.io/pzatza/
+URL:https://gilirimon7.github.io/pzatza/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:זמן לסמן בפצצה לחתונה 💍
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

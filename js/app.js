@@ -324,12 +324,23 @@ function renderToday() {
     </div>
   </section>`;
 
-  // המתוקים המבואסים
-  if (total.ok > 0) {
-    html += `<section class="card center">
-      <h3>המתוקים שוויתרת עליהם מבואסים 🥲</h3>
-      <div class="sweets-row">${A.sadSweetSVG('cookie')}${A.sadSweetSVG('donut')}${A.sadSweetSVG('candy')}</div>
-      <div class="small muted">${total.ok} ימים שבהם הם נשארו בלי חברה</div>
+  // כרטיס "בדרך לפצצה" – סופר את ימי הרצף, חיובי, עם מתוקים מבואסים רק ברקע
+  if (streak > 0) {
+    const days = streak === 1 ? 'יום אחד' : streak === 2 ? 'יומיים' : `${streak} ימים`;
+    const subs = [
+      'והפצצה רק מתחממת 🔥',
+      'הפתיל דולק, הזוהר עולה ✨',
+      'כל יום מקרב אותך לרחבה 💃',
+      `${esc(m.name)}, את בדרך להיות הפצצה של החתונה 👑`,
+      'עוד קצת ואת מתפוצצת מרוב כוח 💥',
+      'צעד ועוד צעד – בצעדי ענק 👟'
+    ];
+    const sub = subs[Math.abs(hash(t + m.id)) % subs.length];
+    html += `<section class="card center bomb-card">
+      <div class="bg-sweets" aria-hidden="true">${A.sadSweetSVG('cookie')}${A.sadSweetSVG('donut')}${A.sadSweetSVG('candy')}${A.sadSweetSVG('cookie')}</div>
+      <div class="bomb-anim">💣<span class="spark">✨</span></div>
+      <h3 class="bomb-line">כבר ${days} בדרך לפצצה!</h3>
+      <div class="bomb-count">${sub}</div>
     </section>`;
   }
 
@@ -1093,5 +1104,40 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state && D.todayKey() !== lastDayKey) { lastDayKey = D.todayKey(); lastThemeKey = ''; applyTheme(); render(); }
 });
+
+// ---------- משיכה למטה לרענון ----------
+(function pullToRefresh() {
+  const ind = document.createElement('div');
+  ind.id = 'ptr';
+  ind.innerHTML = '<span class="ptr-bomb">💣</span><span class="ptr-text">מושכות לרענון…</span>';
+  document.body.appendChild(ind);
+  let startY = null, dist = 0;
+  const LIMIT = 90;
+  document.addEventListener('touchstart', e => {
+    if (window.scrollY > 0 || !$('#modal').hidden || e.touches.length > 1) { startY = null; return; }
+    startY = e.touches[0].clientY; dist = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (startY === null) return;
+    dist = Math.max(0, e.touches[0].clientY - startY);
+    if (window.scrollY > 0) { dist = 0; }
+    const d = Math.min(dist, LIMIT * 1.4);
+    ind.style.transform = `translate(-50%, ${d * .8 - 60}px)`;
+    ind.style.opacity = Math.min(1, d / LIMIT);
+    ind.querySelector('.ptr-bomb').style.transform = `rotate(${d * 3}deg)`;
+    ind.querySelector('.ptr-text').textContent = dist > LIMIT ? 'משחררות ומתפוצצות! 💥' : 'מושכות לרענון…';
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (startY === null) return;
+    if (dist > LIMIT) {
+      ind.classList.add('go');
+      ind.querySelector('.ptr-text').textContent = 'מרעננות… ✨';
+      setTimeout(() => location.reload(), 350);
+    } else {
+      ind.style.transform = ''; ind.style.opacity = 0;
+    }
+    startY = null; dist = 0;
+  });
+})();
 
 boot();

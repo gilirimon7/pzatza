@@ -413,3 +413,31 @@ hr.soft { border: 0; border-top: 1px dashed var(--blush); margin: 14px 0; }
 .reacts button.on { background: var(--rose); color: #fff; }
 .reacts button:active { transform: scale(.9); }
 .got-reacts { grid-column: 1 / -1; font-size: .85rem; color: var(--rose-deep); margin-top: 6px; }
+
+/* ---------- כרטיס "בדרך להיות פצצה" ---------- */
+.bomb-card { background: linear-gradient(150deg, #fff8f0, #fde6ea 55%, #fbefd0); }
+.bomb-card > *:not(.bg-sweets) { position: relative; z-index: 1; }
+.bg-sweets { position: absolute; inset: 0; pointer-events: none; opacity: .14; }
+.bg-sweets .sweet-svg { position: absolute; width: 70px; }
+.bg-sweets .sweet-svg:nth-child(1) { top: 8px; right: 10px; transform: rotate(-12deg); }
+.bg-sweets .sweet-svg:nth-child(2) { bottom: 6px; left: 12px; transform: rotate(10deg); }
+.bg-sweets .sweet-svg:nth-child(3) { top: 14px; left: 22px; transform: rotate(8deg) scale(.8); }
+.bg-sweets .sweet-svg:nth-child(4) { bottom: 4px; right: 34px; transform: rotate(-6deg) scale(.7); }
+.bomb-anim { font-size: 3.6rem; display: inline-block; position: relative; animation: bombPulse 1.6s ease-in-out infinite; }
+.bomb-anim .spark { position: absolute; top: -10px; right: -12px; font-size: 1.6rem; animation: sparkle 0.6s ease-in-out infinite alternate; }
+@keyframes bombPulse { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.12) rotate(4deg); } }
+@keyframes sparkle { from { transform: scale(.7) rotate(0); opacity: .6; } to { transform: scale(1.25) rotate(25deg); opacity: 1; } }
+.bomb-line { font-family: 'Suez One', serif; font-size: 1.3rem; color: var(--rose-deep); margin: 6px 0; }
+.bomb-count { font-weight: 500; }
+.bomb-count b { font-family: 'Suez One', serif; font-size: 1.4rem; color: var(--gold); font-weight: 400; }
+
+/* ---------- משיכה לרענון ---------- */
+html, body { overscroll-behavior-y: contain; }
+#ptr {
+  position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; z-index: 90;
+  transform: translate(-50%, -60px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+  background: #fff; box-shadow: var(--shadow); font-weight: 500; color: var(--rose-deep); font-size: .9rem; white-space: nowrap;
+}
+#ptr .ptr-bomb { font-size: 1.4rem; display: inline-block; }
+#ptr.go .ptr-bomb { animation: spinPop .4s linear infinite; }

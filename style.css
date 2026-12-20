@@ -441,3 +441,13 @@ html, body { overscroll-behavior-y: contain; }
 }
 #ptr .ptr-bomb { font-size: 1.4rem; display: inline-block; }
 #ptr.go .ptr-bomb { animation: spinPop .4s linear infinite; }
+
+/* ---------- התראת עדכון ---------- */
+#updBar {
+  position: fixed; z-index: 85; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--tabs-h) + var(--safe-b) + 12px); width: min(92vw, 520px);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--ink); color: #fff; padding: 10px 12px 10px 10px; border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(74, 50, 54, .35); font-weight: 500; animation: slideUp .4s cubic-bezier(.2,.8,.2,1);
+}
+#updBar .btn { white-space: nowrap; }

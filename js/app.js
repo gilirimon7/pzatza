@@ -1,11 +1,12 @@
 // פצצה לחתונה – הלוגיקה הראשית
-import { createStore, isCloud } from './store.js';
-import * as D from './dates.js';
-import * as S from './stats.js';
-import * as J from './jokes.js';
-import * as A from './art.js';
-import * as C from './celebrate.js';
+import { createStore, isCloud } from './store.js?v=mxwg8aoy';
+import * as D from './dates.js?v=mxwg8aoy';
+import * as S from './stats.js?v=mxwg8aoy';
+import * as J from './jokes.js?v=mxwg8aoy';
+import * as A from './art.js?v=mxwg8aoy';
+import * as C from './celebrate.js?v=mxwg8aoy';
 const confetti = C.confetti;
+const APP_VERSION = 'mxwg8aoy';
 
 // ---------- מצב ----------
 let store = null;
@@ -1104,6 +1105,29 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state && D.todayKey() !== lastDayKey) { lastDayKey = D.todayKey(); lastThemeKey = ''; applyTheme(); render(); }
 });
+
+// ---------- התראה "יש עדכון" עם כפתור ----------
+async function checkUpdate() {
+  if (APP_VERSION === 'dev' || document.getElementById('updBar')) return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const { v } = await r.json();
+    if (!v || v === APP_VERSION) return;
+    const bar = document.createElement('div');
+    bar.id = 'updBar';
+    bar.innerHTML = '<span>✨ יש עדכון חדש לאפליקציה!</span><button class="btn sm gold" id="updBtn">לעדכן עכשיו 💣</button>';
+    document.body.appendChild(bar);
+    document.getElementById('updBtn').onclick = () => {
+      bar.querySelector('span').textContent = 'מעדכנות… ✨';
+      const u = new URL(location.href);
+      u.searchParams.set('u', v); // כתובת חדשה = עותק טרי
+      location.replace(u);
+    };
+  } catch { /* בלי אינטרנט – ננסה בפעם הבאה */ }
+}
+setTimeout(checkUpdate, 4000);
+setInterval(checkUpdate, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 // ---------- משיכה למטה לרענון ----------
 (function pullToRefresh() {

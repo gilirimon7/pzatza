@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // רק התיקייה של האתגר פתוחה. כל השאר נעול.
+    match /challenges/{challengeId}/{col}/{docId} {
+      allow read: if true;
+      allow write: if col in ['meta', 'members', 'checkins', 'specials', 'events']
+                   && (request.resource == null || request.resource.data.size() < 40);
+    }
+  }
+}

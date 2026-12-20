@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>פצצה לחתונה 💣💍</title>
+  <meta name="description" content="אתגר משותף בלי מתוקים – עד האירוסין של תיפי">
+  <meta name="theme-color" content="#e9c9c6">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="פצצה לחתונה">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&family=Amatic+SC:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="deco" aria-hidden="true"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <header class="topbar" id="topbar" hidden>
+    <div class="brand">
+      <span class="brand-title">פצצה לחתונה</span>
+      <span class="brand-sub" id="phaseLabel"></span>
+    </div>
+    <button class="me-chip" id="meChip" aria-label="הפרופיל שלי"></button>
+  </header>
+
+  <main id="view" class="view">
+    <div class="loading">
+      <div class="loading-ring">💍</div>
+      <p>מכינות את הרחבה…</p>
+    </div>
+  </main>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="today" class="active"><span>🏠</span>היום</button>
+    <button data-tab="group"><span>👯‍♀️</span>הקבוצה</button>
+    <button data-tab="calendar"><span>📅</span>לוח</button>
+    <button data-tab="specials"><span>🎉</span>אירועים</button>
+    <button data-tab="more"><span>⚙️</span>עוד</button>
+  </nav>
+
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -219,12 +219,15 @@ textarea { resize: none; min-height: 58px; }
 /* כפתור תיפי */
 .engage-btn {
   width: 100%; border: 0; border-radius: 22px; padding: 18px; margin-top: 4px;
-  background: linear-gradient(120deg, #f6e3b4, #e5bd5f 45%, #f8e6b8 55%, #d8aa47);
-  background-size: 220% 100%; animation: shimmer 4s linear infinite;
+  background: linear-gradient(135deg, #f7e4b0, #e2b955 55%, #d6a640);
+  animation: glow 2.6s ease-in-out infinite;
   color: #5a3c10; font-family: 'Suez One', serif; font-size: 1.3rem;
   box-shadow: 0 8px 24px rgba(195, 154, 62, .4);
 }
-@keyframes shimmer { to { background-position: -220% 0; } }
+@keyframes glow {
+  0%, 100% { box-shadow: 0 8px 22px rgba(195, 154, 62, .35), 0 0 0 rgba(255, 215, 120, 0); }
+  50% { box-shadow: 0 8px 26px rgba(195, 154, 62, .5), 0 0 26px 6px rgba(255, 215, 120, .65); }
+}
 
 /* ---------- קבוצה ---------- */
 .member-card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }

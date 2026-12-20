@@ -4,6 +4,8 @@ import * as D from './dates.js';
 import * as S from './stats.js';
 import * as J from './jokes.js';
 import * as A from './art.js';
+import * as C from './celebrate.js';
+const confetti = C.confetti;
 
 // ---------- מצב ----------
 let store = null;
@@ -127,7 +129,7 @@ function applyTheme() {
 }
 
 // ---------- כניסה / הצטרפות ----------
-let joinColor = COLORS[0], joinEmoji = EMOJIS[0];
+let joinColor = COLORS[0], joinEmoji = EMOJIS[0], joinRel = '';
 function renderLogin() {
   const members = S.activeMembers(state);
   const used = new Set(members.map(m => m.color));
@@ -149,12 +151,15 @@ function renderLogin() {
         ${COLORS.map(c => `<button style="background:${c}" data-c="${c}" class="${c === joinColor ? 'on' : ''}" aria-label="צבע"></button>`).join('')}</div></div>
       <div class="field"><span class="muted small">האימוג׳י שלך</span><div class="emojis" id="joinEmojis">
         ${EMOJIS.map(e => `<button data-e="${e}" class="${e === joinEmoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
+      <div class="field"><span class="muted small">רווקה או נשואה? (בשביל הערות מותאמות 😉)</span>
+        <div class="seg" id="joinRel"><button data-r="single" class="${joinRel === 'single' ? 'on' : ''}">רווקה 💃</button><button data-r="married" class="${joinRel === 'married' ? 'on' : ''}">נשואה 💍</button><button data-r="" class="${joinRel === '' ? 'on' : ''}">לא משנה</button></div></div>
       <button class="btn block big" id="joinBtn">אני בפנים! 💪</button>
     </div>
     ${modeBanner()}`;
   view.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => login(b.dataset.pick));
   $('#joinColors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; joinColor = b.dataset.c; $('#joinColors').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#joinEmojis').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; joinEmoji = b.dataset.e; $('#joinEmojis').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#joinRel').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; joinRel = b.dataset.r; $('#joinRel').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#joinBtn').onclick = join;
 }
 
@@ -185,7 +190,7 @@ async function join() {
   if (exists) { login(exists.id); return; }
   const id = uid();
   const joined = D.maxKey(D.todayKey(), state.settings.startDate);
-  const member = { id, name, color: joinColor, emoji: joinEmoji, joined, status: 'active', pauses: [], ts: Date.now() };
+  const member = { id, name, color: joinColor, emoji: joinEmoji, joined, status: 'active', pauses: [], relationship: joinRel, ts: Date.now() };
   // לא מחכות לאישור מהשרת – הנתונים נשמרים ברקע, והמסך ממשיך מיד
   saveBg(store.set('members', id, member));
   saveBg(store.set('events', uid(), { type: 'join', memberId: id, name, emoji: joinEmoji, ts: Date.now() }));
@@ -200,15 +205,62 @@ function saveBg(promise) {
 // ---------- הודעות "ברוכה הבאה" ----------
 function checkEvents() {
   if (!meId || !me()) return;
-  // מכשיר שנפתח בפעם הראשונה לא מציג את כל ההצטרפויות הישנות
+  // מכשיר שנפתח בפעם הראשונה לא מציג את כל ההודעות הישנות
   if (!localStorage.getItem('pz-seen')) { localStorage.setItem('pz-seen', String(Date.now())); return; }
+  if (!$('#modal').hidden) return; // נציג אחרי שהחלון הנוכחי ייסגר
   const seen = Number(localStorage.getItem('pz-seen'));
-  const fresh = Object.values(state.events).filter(e => e.ts > seen && e.memberId !== meId).sort((a, b) => a.ts - b.ts);
+  const fresh = Object.values(state.events).filter(e => e.ts > seen && (
+    (e.type === 'join' && e.memberId !== meId) || (e.type === 'reaction' && e.to === meId && e.from !== meId)
+  )).sort((a, b) => a.ts - b.ts);
   if (!fresh.length) return;
   localStorage.setItem('pz-seen', String(fresh[fresh.length - 1].ts));
-  const ev = fresh[fresh.length - 1];
-  if (ev.type === 'join') showWelcome({ name: ev.name, emoji: ev.emoji, color: state.members[ev.memberId]?.color });
+  const joins = fresh.filter(e => e.type === 'join');
+  const reacts = fresh.filter(e => e.type === 'reaction');
+  if (joins.length) { const ev = joins[joins.length - 1]; showWelcome({ name: ev.name, emoji: ev.emoji, color: state.members[ev.memberId]?.color }); return; }
+  if (reacts.length) showReactions(reacts);
 }
+
+function showReactions(list) {
+  const lines = list.slice(-4).map(e => {
+    const R = J.REACTIONS[e.kind]; if (!R) return '';
+    const from = state.members[e.from];
+    return `<p class="joke">${J.fill(C.pickOne(R.msg), { from: esc(from ? from.name : 'מישהי') })}</p>`;
+  }).join('');
+  const last = list[list.length - 1];
+  const R = J.REACTIONS[last.kind] || J.REACTIONS.cheer;
+  openModal(`<div class="react">
+    <div class="stage"><div class="stage-emoji ${last.kind === 'boo' ? 'wiggle' : 'bounce'}">${R.emoji}</div></div>
+    ${lines}
+    <button class="btn block" data-close style="margin-top:10px">${last.kind === 'boo' ? 'עוד נראה מי צוחקת אחרונה 😤' : 'אוהבת אותך! 💖'}</button></div>`, { center: true });
+  C.cheerFx(last.kind);
+}
+
+// ---------- תגובות אחת לשנייה ----------
+const rxId = (to, date, from, kind) => `rx_${to}_${date}_${from}_${kind}`;
+function reactionsFor(to, date) {
+  return Object.values(state.events).filter(e => e.type === 'reaction' && e.to === to && e.date === date);
+}
+function reactBarHTML(x, date) {
+  if (x.id === meId) return '';
+  return `<div class="reacts">${Object.entries(J.REACTIONS).map(([k, R]) =>
+    `<button data-react="${k}" data-to="${x.id}" data-date="${date}" class="${state.events[rxId(x.id, date, meId, k)] ? 'on' : ''}">${R.emoji} ${R.label}</button>`).join('')}</div>`;
+}
+function gotReactsHTML(x, date) {
+  const got = reactionsFor(x.id, date);
+  if (!got.length) return '';
+  return `<div class="got-reacts">${got.map(e => `${J.REACTIONS[e.kind]?.emoji || ''} מ${esc(state.members[e.from]?.name || '')}`).join(' · ')}</div>`;
+}
+function bindReacts(root) {
+  root.querySelectorAll('[data-react]').forEach(b => b.onclick = () => {
+    const { react: kind, to, date } = b.dataset;
+    const id = rxId(to, date, meId, kind);
+    if (state.events[id]) { saveBg(store.remove('events', id)); return; }
+    saveBg(store.set('events', id, { type: 'reaction', kind, to, from: meId, date, ts: Date.now() }));
+    C.cheerFx(kind);
+    toast(kind === 'boo' ? `שלחת בוז ל${state.members[to]?.name} 🙈` : `שלחת ל${state.members[to]?.name}: ${J.REACTIONS[kind].label}`);
+  });
+}
+
 function showWelcome(m) {
   const text = J.pick('welcome', J.WELCOME, { name: esc(m.name), emoji: esc(m.emoji) });
   openModal(`<div class="react">
@@ -261,7 +313,7 @@ function renderToday() {
 
   // שמלה + רצף
   html += `<section class="card dress-card">
-    <div>${A.dressSVG(streak, { veil: phase2 })}</div>
+    <div>${A.dressSVG(streak, { veil: phase2, color: m.color })}</div>
     <div>
       <div class="streak-label">הרצף שלך</div>
       <div class="streak-num">${streak} 🔥</div>
@@ -427,26 +479,50 @@ async function mark(d, ok, note) {
   closeModal();
   saveBg(store.set('checkins', S.ckId(m.id, d), { member: m.id, date: d, ok, note: note.slice(0, 140), ts: Date.now() }));
   await new Promise(r => setTimeout(r, 50));
-  // תגובה מצחיקה
+  // תגובה מצחיקה – כל פעם משהו אחר
   const shabbat = D.isShabbat(d);
-  const vars = { name: esc(m.name) };
-  const joke = ok
-    ? (shabbat ? J.pick('shok', J.SHABBAT_OK, vars) : J.pick('ok', J.SUCCESS, vars))
-    : (shabbat ? J.pick('shfail', J.SHABBAT_FAIL, vars) : J.pick('fail', J.FAIL, vars));
+  const joke = ok ? successJoke(m, shabbat)
+    : (shabbat ? J.pick('shfail', J.SHABBAT_FAIL, { name: esc(m.name) }) : J.pick('fail', J.FAIL, { name: esc(m.name) }));
   let extra = '';
   if (ok && d === D.todayKey()) {
     const st = S.currentStreak(state, m);
-    if (J.STREAK[st]) extra = J.pick('streak' + st, J.STREAK[st], vars);
+    if (J.STREAK[st]) extra = J.pick('streak' + st, J.STREAK[st], { name: esc(m.name) });
     else if (st > 1) extra = `${st} ימים ברצף 🔥`;
   }
-  const kinds = ['cookie', 'donut', 'candy'];
   openModal(`<div class="react">
-    <div class="pop">${ok ? A.sadSweetSVG(kinds[Math.floor(Math.random() * 3)]) : A.winkCookieSVG()}</div>
-    ${ok ? '<div class="small muted">(המתוק שוויתרת עליו, מבואס)</div>' : ''}
+    <div class="stage">${stageHTML(ok, m)}</div>
     <p class="joke">${joke}</p>
     ${extra ? `<div class="extra">${extra}</div>` : ''}
-    <button class="btn block" data-close style="margin-top:14px">${ok ? 'יש! 🎉' : 'מחר מנצחות 💪'}</button></div>`, { center: true });
-  if (ok) confetti(extra ? 220 : 120);
+    <button class="btn block" data-close style="margin-top:14px">${C.pickOne(ok ? ['יש! 🎉', 'אני יודעת 💅', 'פצצה! 💣', 'תודה, תודה 🙇‍♀️'] : ['מחר מנצחות 💪', 'יאללה, ממשיכות 🙃', 'מחר אני מראה לה 😤'])}</button></div>`, { center: true });
+  if (ok) C.celebrate(Boolean(extra)); else C.softFx();
+}
+
+// בחירת הערה להצלחה: מחמאות, ציניות, וגם לפי רווקה/נשואה
+function successJoke(m, shabbat) {
+  const vars = { name: esc(m.name) };
+  const others = S.activeMembers(state).filter(x => x.id !== m.id);
+  const singles = others.filter(x => x.relationship === 'single');
+  const marrieds = others.filter(x => x.relationship === 'married');
+  const r = Math.random();
+  if (m.relationship === 'married' && singles.length && r < .22)
+    return J.pick('match', J.MATCHMAKER, { ...vars, single: esc(C.pickOne(singles).name) });
+  if (m.relationship === 'married' && r < .32) return J.pick('married', J.MARRIED, vars);
+  if (m.relationship === 'single' && marrieds.length && r < .1)
+    return J.pick('forsingle', J.FOR_SINGLE_FROM_MATCHMAKER, { ...vars, married: esc(C.pickOne(marrieds).name) });
+  if (m.relationship === 'single' && r < .3) return J.pick('own', J.OWN_WEDDING, vars);
+  return shabbat ? J.pick('shok', J.SHABBAT_OK, vars) : J.pick('ok', J.SUCCESS, vars);
+}
+
+function stageHTML(ok, m) {
+  if (!ok) {
+    const f = C.pickOne(C.FAIL_STAGE);
+    return f.html === 'WINK' ? `<div class="pop">${A.winkCookieSVG()}</div>` : f.html;
+  }
+  // לפעמים (רק לפעמים) – מתוק מבואס
+  if (Math.random() < .08) return `<div class="pop">${A.sadSweetSVG(C.pickOne(['cookie', 'donut', 'candy']))}</div>`;
+  const st = C.pickOne(C.SUCCESS_STAGE);
+  if (st.html === 'DRESS') return A.dressSVG(Math.max(3, S.currentStreak(state, m)), { color: m.color });
+  return `<div class="${st.cls}" style="display:grid">${st.html}</div>`;
 }
 
 // ---------- קבוצה ----------
@@ -471,6 +547,10 @@ function renderGroup() {
       ${hasP2 ? `<button data-s="p2" class="${groupScope === 'p2' ? 'on' : ''}">שלב 2 👰</button>` : ''}
     </div>`;
   }
+  html += `<section class="card"><h2>השמלות שלנו 👗✨</h2><p class="small muted">כל יום הצלחה ברצף מוסיף נצנץ לשמלה</p>
+    <div class="dresses">${ms.map(m => { const st = S.currentStreak(state, m); return `<div class="dress-tile" style="--c:${m.color}">
+      ${A.dressSVG(st, { color: m.color, veil: state.settings.phase === 'p2' })}
+      <div class="nm">${esc(m.emoji)} ${esc(m.name)}</div><div class="sk">${st} 🔥</div></div>`; }).join('')}</div></section>`;
   for (const m of ms) {
     const st = S.dayStatus(state, m, t);
     const r = S.rangeStats(state, m, range);
@@ -483,6 +563,8 @@ function renderGroup() {
         <div class="meta">הצטרפה ב־${D.dualStr(m.joined)}</div></div>
       <div class="today-st">${statusIcon(st, m, t)}<small>${stText}</small></div>
       ${c && c.note ? `<div class="note-bubble" style="grid-column:1/-1">📝 ${esc(c.note)}</div>` : ''}
+      ${gotReactsHTML(m, t)}
+      ${m.status !== 'removed' ? reactBarHTML(m, t) : ''}
       <div class="stats">
         <div class="stat"><b>${streak}🔥</b><span>רצף נוכחי</span></div>
         <div class="stat"><b>${r.ok}</b><span>ימי הצלחה</span></div>
@@ -494,6 +576,7 @@ function renderGroup() {
   }
   html += `<button class="btn ghost block" data-goto="more">➕ הוספה / ניהול משתתפות</button>`;
   view.innerHTML = html;
+  bindReacts(view);
   const seg = $('#scopeSeg');
   if (seg) seg.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { groupScope = b.dataset.s; renderGroup(); } };
   view.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { tab = b.dataset.goto; render(); });
@@ -712,6 +795,8 @@ function renderMore() {
       <div class="row" style="margin:8px 0"><span class="avatar lg" style="--c:${m.color}">${esc(m.emoji)}</span><div><b>${esc(m.name)}</b><div class="small muted">הצטרפת ב־${D.dualStr(m.joined)}</div></div></div>
       <div class="field"><span class="muted small">הצבע שלי</span><div class="swatches" id="myColors">${COLORS.map(c => `<button style="background:${c}" data-c="${c}" class="${c === m.color ? 'on' : ''}" aria-label="צבע"></button>`).join('')}</div></div>
       <div class="field"><span class="muted small">האימוג׳י שלי</span><div class="emojis" id="myEmojis">${EMOJIS.map(e => `<button data-e="${e}" class="${e === m.emoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
+      <div class="field"><span class="muted small">רווקה או נשואה?</span>
+        <div class="seg" id="myRel"><button data-r="single" class="${m.relationship === 'single' ? 'on' : ''}">רווקה 💃</button><button data-r="married" class="${m.relationship === 'married' ? 'on' : ''}">נשואה 💍</button><button data-r="" class="${!m.relationship ? 'on' : ''}">לא משנה</button></div></div>
       <label class="field"><span>תאריך ההצטרפות שלי (מכאן נספרות הסטטיסטיקות)</span>
         <input type="date" id="myJoined" min="${s.startDate}" max="${D.maxKey(D.todayKey(), s.startDate)}" value="${m.joined}"></label>
       <button class="link" id="logout">החלפת משתתפת (יציאה)</button>
@@ -765,6 +850,7 @@ function renderMore() {
   $('#shareLink').onclick = shareLink;
   bindReminder(m);
   if (scrollToReminder) { scrollToReminder = false; $('#reminderCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  $('#myRel').onclick = e => { const b = e.target.closest('[data-r]'); if (b) store.update('members', meId, { relationship: b.dataset.r }); };
   $('#myJoined').onchange = e => {
     const v = e.target.value;
     if (v && v >= s.startDate && v <= D.maxKey(D.todayKey(), s.startDate)) { store.update('members', meId, { joined: v }); toast('תאריך ההצטרפות עודכן 📅'); }
@@ -989,6 +1075,7 @@ function closeModal() {
   const cb = modalOnClose; modalOnClose = null;
   cb && cb();
   if (pendingRender) { pendingRender = false; render(); }
+  setTimeout(() => state && checkEvents(), 300);
 }
 let toastTimer;
 function toast(msg) {
@@ -996,37 +1083,6 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
-}
-
-function confetti(count = 120, withRings = false) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = $('#confetti');
-  const ctx = cv.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-  ctx.scale(dpr, dpr);
-  const colors = ['#c98a92', '#e8b4b8', '#c39a3e', '#f1dc9c', '#fff', '#a65d6a', '#f6c9d0'];
-  const emojis = withRings ? ['💍', '💖', '✨', '🤍'] : ['✨', '💖'];
-  const parts = Array.from({ length: count }, (_, i) => ({
-    x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .45,
-    vx: (Math.random() - .5) * 14, vy: -Math.random() * 15 - 5,
-    r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
-    w: 6 + Math.random() * 6, h: 8 + Math.random() * 10,
-    c: colors[i % colors.length], e: i % 9 === 0 ? emojis[i % emojis.length] : null
-  }));
-  let frames = 0;
-  (function tick() {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of parts) {
-      p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-      if (p.e) { ctx.font = '20px serif'; ctx.fillText(p.e, -10, 8); }
-      else { ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); }
-      ctx.restore();
-    }
-    if (++frames < 170) requestAnimationFrame(tick);
-    else ctx.clearRect(0, 0, innerWidth, innerHeight);
-  })();
 }
 
 // ---------- רענון בחצות (כשהאפליקציה פתוחה) ----------

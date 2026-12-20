@@ -12,7 +12,7 @@ function star(x, y, r, i) {
   return `<path class="sparkle" style="animation-delay:${(i * 0.37) % 2.4}s" d="${d}" fill="url(#gold)"/>`;
 }
 
-export function dressSVG(streak, { veil = false } = {}) {
+export function dressSVG(streak, { veil = false, color = '#e8a5ad' } = {}) {
   const n = Math.min(streak, SPARKLE_POINTS.length);
   const sparkles = SPARKLE_POINTS.slice(0, n).map(([x, y], i) => star(x, y, 5 + (i % 3), i)).join('');
   return `<svg viewBox="0 0 200 270" class="dress-svg" aria-label="שמלת כלה עם ${n} נצנצים">
@@ -30,7 +30,7 @@ export function dressSVG(streak, { veil = false } = {}) {
   <path d="M82 58 Q100 70 118 58" stroke="#e9c9c4" stroke-width="1.5" fill="none"/>
   <!-- חגורה -->
   <rect x="78" y="90" width="44" height="9" rx="4" fill="url(#gold)"/>
-  <circle cx="100" cy="94.5" r="5" fill="#e8a5ad" stroke="#fff" stroke-width="1.5"/>
+  <path d="M100 94.5 l-11 -6 v12z M100 94.5 l11 -6 v12z" fill="${color}" stroke="#fff" stroke-width="1"/><circle cx="100" cy="94.5" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>
   <!-- חצאית -->
   <path d="M79 99 C66 140 40 200 22 262 Q100 276 178 262 C160 200 134 140 121 99Z" fill="url(#silk)" stroke="#e5cfc0" stroke-width="1.5"/>
   <path d="M90 100 C84 150 70 210 62 266 M110 100 C116 150 130 210 138 266 M100 100 V270" stroke="#efdccf" stroke-width="1.5" fill="none"/>

@@ -13,7 +13,10 @@ let calMonth = null; // 'YYYY-MM'
 let groupScope = 'all';
 let pendingRender = false;
 let engagedDismissed = false;
-let meId = localStorage.getItem('pz-me');
+// מי אני: נשמר בטלפון, וגם בכתובת (?me=...) כדי שאייקון במסך הבית ייפתח ישר בשם שלי
+const urlMe = new URLSearchParams(location.search).get('me');
+let meId = urlMe || localStorage.getItem('pz-me');
+if (urlMe) localStorage.setItem('pz-me', urlMe);
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
@@ -77,6 +80,7 @@ function render() {
   $('#topbar').hidden = !loggedIn;
   $('#tabs').hidden = !loggedIn;
   if (!loggedIn) { renderLogin(); return; }
+  if (new URLSearchParams(location.search).get('me') !== meId) setUrlMe(meId);
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   $('#meChip').innerHTML = `<span class="avatar" style="--c:${m.color}">${esc(m.emoji)}</span>${esc(m.name)}`;
   $('#phaseLabel').textContent = phaseLabel();
@@ -135,7 +139,7 @@ function renderLogin() {
       <div class="tag">בלי עוגיות, עם הרבה אהבה 💕</div>
       <p class="muted small">אתגר משותף: בימי חול בלי מתוקים, בשבת בקטנה.<br>מ־${D.dualStr(state.settings.startDate)} ועד האירוסין של תיפי 💍</p>
     </div>
-    ${members.length ? `<div class="card"><h3>מי את? 👀</h3>
+    ${members.length ? `<div class="card"><h3>כבר בפנים? לחצי על השם שלך 👀</h3>
       ${members.map(m => `<button class="pick-member" data-pick="${m.id}"><span class="avatar" style="--c:${m.color}">${esc(m.emoji)}</span>${esc(m.name)}</button>`).join('')}
     </div>` : ''}
     <div class="card lace">
@@ -158,9 +162,16 @@ function modeBanner() {
   return isCloud() ? '' : `<div class="banner">🧪 <b>מצב ניסיון:</b> הנתונים נשמרים רק במכשיר הזה. אחרי חיבור ל־Firebase כולן יראו את אותם נתונים.</div>`;
 }
 
+function setUrlMe(id) {
+  const u = new URL(location.href);
+  if (id) u.searchParams.set('me', id); else u.searchParams.delete('me');
+  history.replaceState(null, '', u);
+}
+
 function login(id) {
   meId = id;
   localStorage.setItem('pz-me', id);
+  setUrlMe(id);
   localStorage.setItem('pz-seen', String(Date.now()));
   tab = 'today';
   render();
@@ -175,16 +186,23 @@ async function join() {
   const id = uid();
   const joined = D.maxKey(D.todayKey(), state.settings.startDate);
   const member = { id, name, color: joinColor, emoji: joinEmoji, joined, status: 'active', pauses: [], ts: Date.now() };
-  await store.set('members', id, member);
-  await store.set('events', uid(), { type: 'join', memberId: id, name, emoji: joinEmoji, ts: Date.now() });
+  // לא מחכות לאישור מהשרת – הנתונים נשמרים ברקע, והמסך ממשיך מיד
+  saveBg(store.set('members', id, member));
+  saveBg(store.set('events', uid(), { type: 'join', memberId: id, name, emoji: joinEmoji, ts: Date.now() }));
   login(id);
   showWelcome(member);
+}
+
+function saveBg(promise) {
+  Promise.resolve(promise).catch(e => { console.error(e); toast('אופס, השמירה לא הצליחה. בדקי את החיבור לאינטרנט 🙈'); });
 }
 
 // ---------- הודעות "ברוכה הבאה" ----------
 function checkEvents() {
   if (!meId || !me()) return;
-  const seen = Number(localStorage.getItem('pz-seen') || 0);
+  // מכשיר שנפתח בפעם הראשונה לא מציג את כל ההצטרפויות הישנות
+  if (!localStorage.getItem('pz-seen')) { localStorage.setItem('pz-seen', String(Date.now())); return; }
+  const seen = Number(localStorage.getItem('pz-seen'));
   const fresh = Object.values(state.events).filter(e => e.ts > seen && e.memberId !== meId).sort((a, b) => a.ts - b.ts);
   if (!fresh.length) return;
   localStorage.setItem('pz-seen', String(fresh[fresh.length - 1].ts));
@@ -407,7 +425,8 @@ function bindMarkButtons(root) {
 async function mark(d, ok, note) {
   const m = me();
   closeModal();
-  await store.set('checkins', S.ckId(m.id, d), { member: m.id, date: d, ok, note: note.slice(0, 140), ts: Date.now() });
+  saveBg(store.set('checkins', S.ckId(m.id, d), { member: m.id, date: d, ok, note: note.slice(0, 140), ts: Date.now() }));
+  await new Promise(r => setTimeout(r, 50));
   // תגובה מצחיקה
   const shabbat = D.isShabbat(d);
   const vars = { name: esc(m.name) };
@@ -742,7 +761,7 @@ function renderMore() {
 
   $('#myColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) store.update('members', meId, { color: b.dataset.c }); };
   $('#myEmojis').onclick = e => { const b = e.target.closest('[data-e]'); if (b) store.update('members', meId, { emoji: b.dataset.e }); };
-  $('#logout').onclick = () => { if (confirm('לצאת ולבחור משתתפת אחרת?')) { meId = null; localStorage.removeItem('pz-me'); render(); } };
+  $('#logout').onclick = () => { if (confirm('לצאת ולבחור משתתפת אחרת?')) { meId = null; localStorage.removeItem('pz-me'); setUrlMe(null); render(); } };
   $('#shareLink').onclick = shareLink;
   bindReminder(m);
   if (scrollToReminder) { scrollToReminder = false; $('#reminderCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }

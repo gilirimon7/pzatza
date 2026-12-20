@@ -62,7 +62,9 @@ async function createFirebaseStore(onChange) {
 
   const state = emptyState();
   let seeded = false;
-  const emit = () => { if (state.settings) onChange(structuredClone(state)); };
+  // מחכות שגם ההגדרות וגם רשימת המשתתפות ייטענו, כדי לא להציג לרגע את מסך ההצטרפות
+  const loaded = new Set();
+  const emit = () => { if (state.settings && loaded.has('members')) onChange(structuredClone(state)); };
 
   // פתיחה ראשונה בהחלט: יוצרים הגדרות ותאריכים מיוחדים, פעם אחת בלבד
   async function seedIfNeeded() {
@@ -85,6 +87,7 @@ async function createFirebaseStore(onChange) {
       const obj = {};
       snap.forEach(d => { obj[d.id] = d.data(); });
       state[c] = obj;
+      loaded.add(c);
       emit();
     }, err => onError(err));
   }

@@ -4,7 +4,6 @@
   "description": "אתגר משותף בלי מתוקים – עד האירוסין של תיפי",
   "lang": "he",
   "dir": "rtl",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbf4ec",

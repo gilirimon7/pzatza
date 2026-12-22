@@ -1,12 +1,12 @@
 // פצצה לחתונה – הלוגיקה הראשית
-import { createStore, isCloud } from './store.js?v=mxwgact5';
-import * as D from './dates.js?v=mxwgact5';
-import * as S from './stats.js?v=mxwgact5';
-import * as J from './jokes.js?v=mxwgact5';
-import * as A from './art.js?v=mxwgact5';
-import * as C from './celebrate.js?v=mxwgact5';
+import { createStore, isCloud } from './store.js?v=mxydnfif';
+import * as D from './dates.js?v=mxydnfif';
+import * as S from './stats.js?v=mxydnfif';
+import * as J from './jokes.js?v=mxydnfif';
+import * as A from './art.js?v=mxydnfif';
+import * as C from './celebrate.js?v=mxydnfif';
 const confetti = C.confetti;
-const APP_VERSION = 'mxwgact5';
+const APP_VERSION = 'mxydnfif';
 
 // ---------- מצב ----------
 let store = null;
@@ -684,8 +684,12 @@ function openDay(d) {
       const st = S.dayStatus(state, x, d);
       const c = state.checkins[S.ckId(x.id, d)];
       const label = { ok: 'הצליחה ✅', fail: 'העוגייה ניצחה 🍪', paused: 'בהפסקה ⏸️', none: 'לא סומן', before: 'עוד לא הצטרפה' }[st] || '';
+      const adminBtns = isAdmin() && x.id !== meId && st !== 'before' ? `<div class="admin-row">👑
+        <button class="btn sm ${st === 'ok' ? '' : 'ghost'}" data-admin="ok" data-who="${x.id}" data-d="${d}">✅ הצליחה</button>
+        <button class="btn sm ${st === 'fail' ? '' : 'ghost'}" data-admin="fail" data-who="${x.id}" data-d="${d}">🍪 נפלה</button>
+        ${c ? `<button class="btn sm ghost" data-admin="clear" data-who="${x.id}" data-d="${d}">✖ ניקוי</button>` : ''}</div>` : '';
       return `<li style="margin-bottom:10px"><div class="row"><span class="avatar" style="--c:${x.color}">${esc(x.emoji)}</span><b>${esc(x.name)}</b><span class="muted small">${label}</span></div>
-        ${c && c.note ? `<div class="note-bubble">📝 ${esc(c.note)}</div>` : ''}</li>`;
+        ${c && c.note ? `<div class="note-bubble">📝 ${esc(c.note)}</div>` : ''}${adminBtns}</li>`;
     }).join('')}</ul>`;
     const myStatus = S.dayStatus(state, m, d);
     if (s.phase !== 'done' && ['none', 'ok', 'fail'].includes(myStatus)) {
@@ -696,7 +700,19 @@ function openDay(d) {
   const sheet = openModal(html);
   bindMarkButtons(sheet);
   sheet.querySelectorAll('[data-unmark]').forEach(b => b.addEventListener('click', () => setTimeout(() => openDay(d), 150)));
+  // מנהלת: שינוי סימון של משתתפת אחרת
+  sheet.querySelectorAll('[data-admin]').forEach(b => b.onclick = () => {
+    const { admin: act, who, d: day } = b.dataset;
+    const id = S.ckId(who, day);
+    const old = state.checkins[id];
+    if (act === 'clear') saveBg(store.remove('checkins', id));
+    else saveBg(store.set('checkins', id, { member: who, date: day, ok: act === 'ok', note: old ? old.note || '' : '', ts: Date.now(), byAdmin: meId }));
+    toast(`עודכן הסימון של ${state.members[who]?.name} 👑`);
+    setTimeout(() => openDay(day), 200);
+  });
 }
+
+function isAdmin() { return Boolean(meId && state.settings.adminId === meId); }
 
 // ---------- תאריכים מיוחדים ----------
 let spForm = { mode: 'greg', emoji: '🎉', kind: 'other' };
@@ -804,7 +820,7 @@ function renderMore() {
   const hebYear = D.hebParts(D.todayKey()).year;
   let html = `
     <section class="card lace"><h2>הפרופיל שלי</h2>
-      <div class="row" style="margin:8px 0"><span class="avatar lg" style="--c:${m.color}">${esc(m.emoji)}</span><div><b>${esc(m.name)}</b><div class="small muted">הצטרפת ב־${D.dualStr(m.joined)}</div></div></div>
+      <div class="row" style="margin:8px 0"><span class="avatar lg" style="--c:${m.color}">${esc(m.emoji)}</span><div><b>${esc(m.name)}</b>${isAdmin() ? ' <span class="badge gold">👑 מנהלת</span>' : ''}<div class="small muted">הצטרפת ב־${D.dualStr(m.joined)}</div></div></div>
       <div class="field"><span class="muted small">הצבע שלי</span><div class="swatches" id="myColors">${COLORS.map(c => `<button style="background:${c}" data-c="${c}" class="${c === m.color ? 'on' : ''}" aria-label="צבע"></button>`).join('')}</div></div>
       <div class="field"><span class="muted small">האימוג׳י שלי</span><div class="emojis" id="myEmojis">${EMOJIS.map(e => `<button data-e="${e}" class="${e === m.emoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
       <div class="field"><span class="muted small">רווקה או נשואה?</span>
@@ -814,6 +830,7 @@ function renderMore() {
       <button class="link" id="logout">החלפת משתתפת (יציאה)</button>
     </section>
 
+    ${isAdmin() ? `<section class="card"><h2>👑 כלי מנהלת</h2><p class="small">כדי לעזור למישהי: נכנסים ללשונית <b>לוח</b>, לוחצים על היום, וליד כל משתתפת יש כפתורים – <b>✅ הצליחה</b>, <b>🍪 נפלה</b> או <b>✖ ניקוי</b>. ההערה שלה נשמרת.</p></section>` : ''}
     ${reminderSectionHTML(m)}
 
     <section class="card"><h2>המשתתפות 👯‍♀️</h2>

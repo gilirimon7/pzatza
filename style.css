@@ -454,3 +454,6 @@ html, body { overscroll-behavior-y: contain; }
   box-shadow: 0 10px 30px rgba(74, 50, 54, .35); font-weight: 500; animation: slideUp .4s cubic-bezier(.2,.8,.2,1);
 }
 #updBar .btn { white-space: nowrap; }
+
+/* ---------- כלי מנהלת ---------- */
+.admin-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding: 6px 8px; background: #fdf6e3; border-radius: 12px; }

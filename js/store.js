@@ -1,5 +1,5 @@
 // שכבת הנתונים: Firebase (ענן, משותף) או localStorage (מצב ניסיון)
-import { firebaseConfig, CHALLENGE_ID, DEFAULTS } from './config.js?v=mxwgact5';
+import { firebaseConfig, CHALLENGE_ID, DEFAULTS } from './config.js?v=mxydnfif';
 
 const COLS = ['members', 'checkins', 'specials', 'events'];
 

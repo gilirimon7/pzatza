@@ -1,12 +1,13 @@
 // פצצה לחתונה – הלוגיקה הראשית
-import { createStore, isCloud } from './store.js?v=mxydnfif';
-import * as D from './dates.js?v=mxydnfif';
-import * as S from './stats.js?v=mxydnfif';
-import * as J from './jokes.js?v=mxydnfif';
-import * as A from './art.js?v=mxydnfif';
-import * as C from './celebrate.js?v=mxydnfif';
+import { VAPID_KEY } from './config.js?v=mxydw6c2';
+import { createStore, isCloud } from './store.js?v=mxydw6c2';
+import * as D from './dates.js?v=mxydw6c2';
+import * as S from './stats.js?v=mxydw6c2';
+import * as J from './jokes.js?v=mxydw6c2';
+import * as A from './art.js?v=mxydw6c2';
+import * as C from './celebrate.js?v=mxydw6c2';
 const confetti = C.confetti;
-const APP_VERSION = 'mxydnfif';
+const APP_VERSION = 'mxydw6c2';
 
 // ---------- מצב ----------
 let store = null;
@@ -831,6 +832,7 @@ function renderMore() {
     </section>
 
     ${isAdmin() ? `<section class="card"><h2>👑 כלי מנהלת</h2><p class="small">כדי לעזור למישהי: נכנסים ללשונית <b>לוח</b>, לוחצים על היום, וליד כל משתתפת יש כפתורים – <b>✅ הצליחה</b>, <b>🍪 נפלה</b> או <b>✖ ניקוי</b>. ההערה שלה נשמרת.</p></section>` : ''}
+    ${pushSectionHTML(m)}
     ${reminderSectionHTML(m)}
 
     <section class="card"><h2>המשתתפות 👯‍♀️</h2>
@@ -878,6 +880,7 @@ function renderMore() {
   $('#logout').onclick = () => { if (confirm('לצאת ולבחור משתתפת אחרת?')) { meId = null; localStorage.removeItem('pz-me'); setUrlMe(null); render(); } };
   $('#shareLink').onclick = shareLink;
   bindReminder(m);
+  bindPush(m);
   if (scrollToReminder) { scrollToReminder = false; $('#reminderCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   $('#myRel').onclick = e => { const b = e.target.closest('[data-r]'); if (b) store.update('members', meId, { relationship: b.dataset.r }); };
   $('#myJoined').onchange = e => {
@@ -919,6 +922,86 @@ function renderMore() {
   on('showSummary', () => showFinalSummary());
   on('undoPhase', undoPhase);
 }
+
+// ---------- התראות אמיתיות לטלפון (Firebase Cloud Messaging) ----------
+const FB_V = '10.12.2';
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+const myPushToken = () => localStorage.getItem('pz-push-token');
+
+function pushSectionHTML(m) {
+  if (!isCloud()) return '';
+  const head = '<section class="card" id="pushCard"><h2>🔔 התראה אם שכחתי לסמן</h2>';
+  const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  const [hh, mm] = (m.pushTime || '23:00').split(':');
+  if (!VAPID_KEY) return head + '<p class="small muted">ההתראות כמעט מוכנות – עוד רגע הן נפתחות 🛠️</p></section>';
+  if (isIOS && !isStandalone()) return head + `<p class="small">באייפון ההתראות עובדות רק כשפותחים את האפליקציה <b>מהאייקון במסך הבית</b>:</p>
+    <ol class="small"><li>בספארי: כפתור השיתוף ⬆️ ← "הוספה למסך הבית"</li><li>פותחים מהאייקון החדש</li><li>חוזרים לכאן ולוחצים "הפעלת התראות"</li></ol></section>`;
+  if (!pushSupported()) return head + '<p class="small muted">הדפדפן הזה לא תומך בהתראות 😕 נסי מ־Chrome (אנדרואיד) או מהאייקון במסך הבית (אייפון, iOS 16.4 ומעלה).</p></section>';
+  if (Notification.permission === 'denied') return head + '<p class="small">ההתראות חסומות בהגדרות הטלפון. כדי לפתוח: <b>הגדרות</b> ← <b>התראות</b> ← "פצצה לחתונה" (או בדפדפן: הגדרות האתר) ← לאפשר. ואז לחזור לכאן.</p></section>';
+  const on = myPushToken() && (m.pushTokens || []).includes(myPushToken());
+  return head + `
+    <p class="small muted">אם עד השעה שתבחרי עוד לא סימנת – תקבלי התראה לטלפון, גם כשהאפליקציה סגורה. ברירת המחדל: 23:00. ביום חגיגה, בהפסקה ובליל שבת – אין התראות.</p>
+    <div class="row" style="justify-content:center; direction:ltr; margin:10px 0">
+      <select id="pushH" aria-label="שעה" style="width:90px; text-align:center; font-size:1.3rem">${hours.map(h => `<option ${h === hh ? 'selected' : ''}>${h}</option>`).join('')}</select>
+      <b style="font-size:1.4rem">:</b>
+      <select id="pushM" aria-label="דקות" style="width:90px; text-align:center; font-size:1.3rem">${['00', '15', '30', '45'].map(x => `<option ${x === mm ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    </div>
+    ${on ? `<p class="center" style="margin:6px 0"><b>✅ ההתראות פעילות בטלפון הזה</b></p><button class="btn ghost block" id="pushOff">כיבוי ההתראות בטלפון הזה</button>`
+         : `<button class="btn block" id="pushOn">🔔 הפעלת התראות</button>`}
+  </section>`;
+}
+
+function bindPush(m) {
+  const saveTime = () => { const h = $('#pushH'), mi = $('#pushM'); if (h) store.update('members', m.id, { pushTime: `${h.value}:${mi.value}` }); };
+  const h = $('#pushH'); if (h) { h.onchange = saveTime; $('#pushM').onchange = saveTime; }
+  const onBtn = $('#pushOn'); if (onBtn) onBtn.onclick = () => enablePush(m, onBtn);
+  const offBtn = $('#pushOff'); if (offBtn) offBtn.onclick = async () => {
+    const tokens = (m.pushTokens || []).filter(t => t !== myPushToken());
+    localStorage.removeItem('pz-push-token');
+    await store.update('members', m.id, { pushTokens: tokens, pushOn: tokens.length > 0 });
+    toast('ההתראות כובו בטלפון הזה 🔕');
+  };
+}
+
+async function enablePush(m, btn) {
+  btn.disabled = true; btn.textContent = 'מפעילות… ⏳';
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('צריך לאשר התראות כדי שזה יעבוד 🙏'); render(); return; }
+    const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    await navigator.serviceWorker.ready;
+    const { getApp } = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`);
+    const { getMessaging, getToken } = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-messaging.js`);
+    const token = await getToken(getMessaging(getApp()), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('no token');
+    localStorage.setItem('pz-push-token', token);
+    const tokens = [...new Set([...(m.pushTokens || []), token])].slice(-5);
+    const t = `${$('#pushH').value}:${$('#pushM').value}`;
+    await store.update('members', m.id, { pushTokens: tokens, pushOn: true, pushTime: t });
+    toast('🔔 ההתראות הופעלו! נזכיר לך אם תשכחי');
+    confetti(80);
+    listenForeground();
+  } catch (e) {
+    console.error(e);
+    toast('אופס, לא הצלחנו להפעיל התראות 😕 נסי שוב');
+    render();
+  }
+}
+
+// כשהאפליקציה פתוחה – מציגות את ההתראה כהודעה בתוך האפליקציה
+let fgListening = false;
+async function listenForeground() {
+  if (fgListening || !isCloud() || !VAPID_KEY || !pushSupported() || Notification.permission !== 'granted' || !myPushToken()) return;
+  fgListening = true;
+  try {
+    const { getApp } = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`);
+    const { getMessaging, onMessage } = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-messaging.js`);
+    onMessage(getMessaging(getApp()), p => toast((p.notification && p.notification.body) || (p.data && p.data.body) || 'לא לשכוח לסמן! 🔔'));
+  } catch (e) { console.error(e); }
+}
+setTimeout(listenForeground, 5000);
 
 // ---------- תזכורת יומית דרך יומן הטלפון ----------
 let scrollToReminder = false;

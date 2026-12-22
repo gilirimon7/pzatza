@@ -1,0 +1,30 @@
+name: התראות למי ששכחה לסמן
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # כל רבע שעה
+  workflow_dispatch:
+    inputs:
+      test_name:
+        description: 'בדיקה: שם של משתתפת לשלוח לה התראת ניסיון עכשיו (ריק = ריצה רגילה)'
+        required: false
+        default: ''
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: שליחת התראות
+        run: node tools/notify.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TEST_NAME: ${{ github.event.inputs.test_name }}

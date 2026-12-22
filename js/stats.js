@@ -1,5 +1,5 @@
 // חישובי רצף, אחוזים ושלבים
-import { addDays, todayKey, maxKey, minKey, diffDays } from './dates.js?v=mxydnfif';
+import { addDays, todayKey, maxKey, minKey, diffDays } from './dates.js?v=mxydw6c2';
 
 export const ckId = (memberId, date) => `${memberId}_${date}`;
 

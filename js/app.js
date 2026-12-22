@@ -1,13 +1,13 @@
 // פצצה לחתונה – הלוגיקה הראשית
-import { VAPID_KEY } from './config.js?v=mxydw6c2';
-import { createStore, isCloud } from './store.js?v=mxydw6c2';
-import * as D from './dates.js?v=mxydw6c2';
-import * as S from './stats.js?v=mxydw6c2';
-import * as J from './jokes.js?v=mxydw6c2';
-import * as A from './art.js?v=mxydw6c2';
-import * as C from './celebrate.js?v=mxydw6c2';
+import { VAPID_KEY } from './config.js?v=mxye60uw';
+import { createStore, isCloud } from './store.js?v=mxye60uw';
+import * as D from './dates.js?v=mxye60uw';
+import * as S from './stats.js?v=mxye60uw';
+import * as J from './jokes.js?v=mxye60uw';
+import * as A from './art.js?v=mxye60uw';
+import * as C from './celebrate.js?v=mxye60uw';
 const confetti = C.confetti;
-const APP_VERSION = 'mxydw6c2';
+const APP_VERSION = 'mxye60uw';
 
 // ---------- מצב ----------
 let store = null;

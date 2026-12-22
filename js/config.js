@@ -17,7 +17,7 @@ export const firebaseConfig = {
 
 // מפתח ציבורי להתראות לטלפון (Firebase → Project settings → Cloud Messaging → Web Push certificates).
 // זה לא סוד – מותר שיהיה גלוי.
-export const VAPID_KEY = "";
+export const VAPID_KEY = "BHpWDL2JFsIUDm7SqrwZi4DgOoJXvvH6STRKTTCyJxM_Tlha9UN-vVlNfb6hqHci4esJ5j1Q1M_EC7NkNOVo9SY";
 
 // שם "החדר" של האתגר בענן. אפשר להשאיר כמו שזה.
 export const CHALLENGE_ID = "pzatza-2026";

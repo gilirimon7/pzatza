@@ -10,7 +10,7 @@ const DRY = process.env.DRY_RUN === '1';
 const TEST_NAME = (process.env.TEST_NAME || '').trim();
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
-if (!sa.client_email || !sa.private_key) { console.error('חסר הסוד FIREBASE_SERVICE_ACCOUNT'); process.exit(1); }
+if (!sa.client_email || !sa.private_key) { console.log('עוד לא הוגדר הסוד FIREBASE_SERVICE_ACCOUNT – מדלגות'); process.exit(0); }
 const PROJECT = sa.project_id;
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/challenges/${CHALLENGE}`;
 
